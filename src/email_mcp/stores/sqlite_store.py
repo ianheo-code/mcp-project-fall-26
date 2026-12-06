@@ -88,7 +88,26 @@ class EmailStore:
         #         cc_addrs hold JSON text; json.loads turns them back into
         #         lists. An empty subject becomes "(no subject)", as in
         #         search().
-        raise NotImplementedError("TODO 3: fill in EmailStore.get in sqlite_store.py")
+        sql = '''
+            SELECT id, date, sender, to_addrs, cc_addrs, subject, body
+            FROM emails
+            WHERE id = ?
+        '''
+
+        rows = self._query(sql, (email_id,))
+
+        if len(rows) == 0:
+            return None
+        else:
+            return {
+                'id': rows[0]['id'],
+                'date': rows[0]['date'],
+                'sender': rows[0]['sender'],
+                'to': json.loads(rows[0]['to_addrs']),
+                'cc': json.loads(rows[0]['cc_addrs']),
+                'subject': rows[0]['subject'] or '(no subject)',
+                'body': rows[0]['body']
+            }
 
 
 # The file is found from this file's place in the repository
