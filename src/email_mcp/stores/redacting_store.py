@@ -28,8 +28,10 @@ def redact(text):
     # Hint: EMAIL_ADDRESS.sub("[email]", text) returns a copy of text with
     #       every email address replaced by [email]. Do the same with
     #       PHONE_NUMBER, then return the result.
-    raise NotImplementedError("TODO 4: fill in redact in redacting_store.py")
 
+    emails_replaced = EMAIL_ADDRESS.sub('[email]', text)
+
+    return PHONE_NUMBER.sub('[phone]', emails_replaced)
 
 class RedactingStore:
     """A store that redacts everything another store returns."""
@@ -57,4 +59,13 @@ class RedactingStore:
         #         no email has that id. Return None in that case.
         # Hint 2: copy the email with dict(...) before changing it, then
         #         pass its subject and body through redact().
-        raise NotImplementedError("TODO 4: fill in RedactingStore.get in redacting_store.py")
+        email = self._store.get(email_id)
+
+        if email == None:
+            return None
+
+        copy = dict(email)
+
+        copy['subject'] = redact(copy['subject'])
+        copy['body'] = redact(copy['body'])
+        return copy
