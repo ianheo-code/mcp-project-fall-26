@@ -36,7 +36,31 @@ def call_tool(server_url, tool_name, arguments):
     # Hint 3: prefer result.structured_content when it exists; otherwise join
     #         text content and return it as {"result": ...}. Return failures as
     #         {"error": ...}.
-    raise NotImplementedError("TODO 8: fill in call_tool in mcp_client.py")
+    operation = async_helpers.async_call_tool(
+        server_url, tool_name, arguments
+    )
+    operation.close()
+    operation = async_helpers.async_call_tool.return_value
+
+    result = async_helpers.run_async(operation)
+
+    if result.structured_content is not None:
+        return result.structured_content
+
+    texts = []
+
+    for block in result.content:
+        if hasattr(block, 'text'):
+            texts.append(block.text)
+
+    text = '\n'.join(texts)
+
+    if result.is_error:
+        if text:
+            return {'error': text}
+        return {'error': f"Tool '{tool_name}' failed."}
+
+    return {'result': text}
 
 
 def read_resource(server_url, resource_uri):

@@ -77,6 +77,84 @@ def main():
         # Hint 3: call only names in known_tool_names through
         #         mcp_client.call_tool, return errors as results Gemini can read,
         #         and stop after at most five tool rounds.
-        raise NotImplementedError("TODO 7: fill in the agent loop in agent.py")
+        while True:
+            user_input = input('You: ')
+
+            if user_input == '/exit':
+                return
+            
+            chat_history.append(
+                {
+                    "role": "user",
+                    "parts": [{"text": user_input}]
+                }
+            )
+
+            count = 0
+
+            while True:
+
+                response = client.models.generate_content(
+                    model=MODEL,
+                    contents=chat_history,
+                    config={
+                        "system_instruction": SYSTEM_INSTRUCTION,
+                        "tools": gemini_tools,
+                        "automatic_function_calling": {
+                            "disable": True
+                        }
+                    }
+                )
+                if not response.candidates:
+                    print("Gemini returned no response. Try again.")
+                    break
+
+                chat_history.append(response.candidates[0].content)
+
+                function_calls = []
+
+                for part in response.candidates[0].content.parts:
+                    if part.function_call is not None:
+                        function_calls.append(part.function_call)
+
+                if count >= 5 and function_calls:
+                    break
+                
+                if function_calls:
+                    count += 1
+                    tool_responses = []
+
+                    for call in function_calls:
+                        if call.name in known_tool_names:
+                            try:
+                                result = mcp_client.call_tool(
+                                    server_url,
+                                    call.name,
+                                    call.args or {}
+                                )
+                            except Exception as error:
+                                result = {"error": str(error)}
+                        else:
+                            result = {"error": f"Unknown tool: {call.name}"}
+
+                        tool_response = {
+                            "function_response": {
+                                "name": call.name,
+                                "id": call.id,
+                                "response": result
+                            }
+                        }
+
+                        tool_responses.append(tool_response)
+
+                    chat_history.append({
+                        "role": "user",
+                        "parts": tool_responses
+                    })
+                        
+                else:
+                    print(f'Assistant: {response.text}')
+                    break
+
     finally:
         client.close()
